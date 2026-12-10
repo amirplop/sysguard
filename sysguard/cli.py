@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 
 from .checks import (Finding, check_reader_ssh, evaluate_disk, evaluate_load,
                      evaluate_memory)
@@ -21,6 +22,13 @@ _FAIL_SEVERITIES = {
     "unknown": {"unknown", "warning", "critical"},
     "warning": {"warning", "critical"},
     "critical": {"critical"},
+}
+# Thresholds outside these domains can never be crossed, so a typo or an
+# injected ``nan`` silently turns a check into an all-clear (#48).
+_THRESHOLD_DOMAINS = {
+    "memory": (0.0, True, 100.0, "between 0 and 100"),
+    "disk": (0.0, True, 100.0, "between 0 and 100"),
+    "load": (0.0, False, None, "greater than 0"),
 }
 
 
@@ -56,6 +64,16 @@ def run(argv=None, reader=None) -> int:
     if args.with_systemd and "systemd" not in selected:
         selected = (*selected, "systemd")
     for warn_name, critical_name, check in _THRESHOLD_PAIRS:
+        low, low_inclusive, high, description = _THRESHOLD_DOMAINS[check]
+        for name in (warn_name, critical_name):
+            value = getattr(args, name)
+            if value is None:
+                continue
+            out_of_range = (value < low or (value == low and not low_inclusive)
+                            or (high is not None and value > high))
+            if not math.isfinite(value) or out_of_range:
+                parser.error(f"--{name.replace('_', '-')} must be a finite number "
+                             f"{description}, got {value}")
         warn = getattr(args, warn_name)
         critical = getattr(args, critical_name)
         if warn is not None and critical is not None:

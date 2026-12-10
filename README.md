@@ -35,7 +35,7 @@ python3 -m sysguard --format json --fail-on none
 | `--with-systemd` | Include failed-systemd-unit checks (read-only, 5s timeout). |
 | `--quiet` | Suppress stdout, preserve the exit code. |
 
-Invalid check names and inverted thresholds exit with code 2 before any check runs. For memory, a *lower* percentage is worse, so `--critical-memory` must be lower than `--warn-memory`; for disk and load it must be higher.
+Invalid check names, non-finite or out-of-range thresholds, and inverted thresholds exit with code 2 before any check runs. Memory and disk percentages must be finite numbers in `0..100`; load factors must be finite and greater than `0` — an uncrossable threshold is rejected instead of silently turning a check into an all-clear ([#48](https://github.com/lumen482/sysguard/issues/48)). For memory, a *lower* percentage is worse, so `--critical-memory` must be lower than `--warn-memory`; for disk and load it must be higher.
 
 ## Development
 
