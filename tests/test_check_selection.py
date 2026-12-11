@@ -45,9 +45,29 @@ def test_only_with_no_check_names_is_a_usage_error(capsys):
     assert ",,," in capsys.readouterr().err
 
 
+def test_only_with_empty_value_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit) as exc:
+        run(["--only", "", "--fail-on", "unknown"], reader=Reader())
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert "no checks selected in --only: ''" in captured.err
+    assert captured.out == ""
+
+
 def test_only_with_trailing_separator_still_selects_the_named_check(capsys):
     run(["--format", "json", "--fail-on", "none", "--only", "memory,"], reader=Reader())
     assert [f["check"] for f in _findings(capsys)] == ["memory"]
+
+
+def test_empty_only_is_rejected_before_reader_access(capsys):
+    class NoAccessReader:
+        def __getattr__(self, name):
+            pytest.fail(f"reader accessed before selector validation: {name}")
+
+    with pytest.raises(SystemExit) as exc:
+        run(["--only", ""], reader=NoAccessReader())
+    assert exc.value.code == 2
+    assert "no checks selected in --only: ''" in capsys.readouterr().err
 
 
 def test_memory_thresholds_can_be_overridden(capsys):
