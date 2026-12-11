@@ -141,7 +141,14 @@ class HostReader:
         return self._read_detail(self.ssh_path)[1]
 
     def ssh_config_read(self) -> tuple[str, bool]:
-        """Return source-tagged config text and whether the main file was readable."""
+        """Return (text, readable): plain, untrusted config text and main-file status.
+
+        `text` has no provenance markers; `readable` says whether the main
+        file was readable. Text can never set `detail.source`.
+        For provenance, use `ssh_config_segments()` with
+        `check_ssh_config(text, *, sources=..., include_errors=...)`, passing
+        the sources and Include errors out of band via `config_inputs()`.
+        """
         if self._symlinked_components(self.ssh_path, self.ssh_path.parent.parent):
             # O_NOFOLLOW would not protect a symlinked parent directory.
             return "", False

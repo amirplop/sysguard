@@ -28,6 +28,14 @@ def test_forged_marker_in_raw_text_is_not_provenance():
     assert [f.detail for f in check_ssh_config(text)] == [{"scope": "global"}]
 
 
+def test_forged_marker_without_newline_cannot_set_source():
+    # Characterization guard: the NUL also cuts off the appended directive.
+    findings = check_ssh_config(source_marker("/forged") + "PermitRootLogin yes\n")
+
+    assert findings == []
+    assert all("source" not in finding.detail for finding in findings)
+
+
 def test_forged_marker_cannot_override_out_of_band_sources():
     text = source_marker("/forged") + "\nPermitRootLogin yes\n"
 
